@@ -24,7 +24,6 @@ This is a summary, not legal advice. Items marked **要確認 (to be verified)**
 | certifi / tqdm | requests・進捗表示 | MPL-2.0(tqdm は MPL-2.0 AND MIT) | github.com/certifi/python-certifi / github.com/tqdm/tqdm |
 | urllib3、idna、charset-normalizer、cffi、pycparser、typing_extensions、platformdirs | requests などの依存 | MIT / BSD-3-Clause / MIT-0 / PSF-2.0(版は requirements-dist.txt) | 各 PyPI ページ |
 | PyObjC(pyobjc-core と pyobjc-framework-*) | macOS API(EventKit など) | MIT | github.com/ronaldoussoren/pyobjc |
-| faster-whisper(任意) | `server/remote_stt_server.py`(リモートの耳)。リポジトリには含めず、利用者が自分のサーバーに入れる | MIT(CTranslate2 も MIT。**要確認**: 使う版で確認) | github.com/SYSTRAN/faster-whisper |
 
 ## B. モデル(リポジトリには含まない。公式の配布元から取得)
 
@@ -36,7 +35,6 @@ This is a summary, not legal advice. Items marked **要確認 (to be verified)**
 | Kokoro-82M v1.0(sherpa-onnx の多言語版) | 読み上げ(英・中・日など) | Apache-2.0。アーカイブ内に eSpeak NG のデータ(GPL-3.0-or-later)が含まれるが、sherpa-onnx 2.0 は使わず、Sokutsu も eSpeak NG を同梱しない。学習データの謝辞: Koniwa tnc(CC BY 3.0)、SIWIS(CC BY 4.0)。内包の辞書: misaki(Apache-2.0)、pypinyin(MIT)、CppJieba(MIT) | github.com/k2-fsa/sherpa-onnx/releases(元: hexgrad) |
 | 3D-Speaker CAM++(zh+en 学習の話者埋め込み) | 話者の見分け | Apache-2.0 | github.com/k2-fsa/sherpa-onnx/releases(元: Alibaba 3D-Speaker) |
 | Silero VAD | 発話区間の検出 | MIT | github.com/snakers4/silero-vad |
-| 翻訳に使う任意のモデル(例: Qwen 系、リモートサーバー側) | 「リモートGPU」の翻訳 | 使うモデルごとに異なる(Qwen 系は多くが Apache-2.0 だが、モデルにより異なるため **要確認**) | 利用者が選ぶ |
 | COMET `Unbabel/wmt22-comet-da`(評価のみ) | 翻訳品質の評価 | **要確認**(配布元のモデルカードで確認) | huggingface.co/Unbabel/wmt22-comet-da |
 
 ## C. 外部アプリ・音声(同梱しない。利用者が自分で入れる)

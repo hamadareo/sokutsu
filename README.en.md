@@ -123,7 +123,7 @@ bash scripts/get_models.sh
 ### 5. What to choose on the first screen
 
 1. **Language pair**: the two languages the two people speak (e.g. Japanese and English).
-2. **Where to translate**: first-timers should choose **"This Mac"**. "Remote GPU" is for people who have their own server. "Auto" tries the remote first and falls back to this Mac.
+2. **Where to translate**: translation runs on this Mac.
 3. **Sound to listen to**: "Mic only" for face to face; "Mic + this Mac's sound" if you also want to translate the other side of an online meeting (macOS 14.2+).
 4. Optionally fill in topic, names, terms and meeting type, then press **"Start"** (the button is labelled "会話を始める" in Japanese).
 
@@ -131,7 +131,8 @@ bash scripts/get_models.sh
 
 - **Nothing is translated / an error appears**: make sure a model is loaded in LM Studio and its server (port 1234) is running before `./run.sh`.
 - **The mic does not respond**: in System Settings > Privacy & Security > Microphone, allow Terminal.
-- **The Japanese voice is the plain macOS voice**: that is what happens without the optional voice engine (VOICEVOX); it is not a fault. See "Getting started (details)" below.
+- **The Japanese voice is the plain macOS voice**: the packaged app (1.2.0 and later) downloads the Japanese voice engine VOICEVOX (about 1.9 GB) on first launch and uses it. Until it is downloaded and running, the app falls back to the macOS voice; that is not a fault. Running from source is described below.
+- **VOICEVOX credit**: the default Japanese voice is "VOICEVOX:青山龍星" (Aoyama Ryusei). Please credit VOICEVOX when you publish audio made with it ([terms](https://voicevox.hiroshiba.jp/term/)).
 - **"This Mac's sound" is unavailable**: it needs clang (`xcode-select --install`). Mic-only works without it.
 - **Slow**: 8 GB memory works but is slower (16 GB recommended).
 - See also "Limitations" below.
@@ -142,22 +143,19 @@ bash scripts/get_models.sh
 Yes. The source code is MIT-licensed. The models it uses have their own terms (e.g. Gemma: Google's Gemma Terms of Use); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 **Is my audio sent over the internet?**
-Not in "This Mac" mode. The network is used only to download models. No cloud API is used. Only if you choose "Remote GPU" is the text being translated (and audio, if you use the remote ear) sent to the server you specify.
+Not in "This Mac" mode. The network is used only to download models. No cloud API is used.
 
 **Which languages are supported?**
 Japanese, English, Chinese and Korean. You pick two of them; other languages heard are shown as captions only.
 
 **How accurate is it?**
-As a rough guide: translation quality (chrF) over 12 directions among the four languages was 39.03 / 39.34 on This Mac (two runs) and 45.03 / 45.06 with Remote GPU (a larger model). The share of glossary terms that appeared in translations was 93.6% on This Mac. On COMET, a metric closer to how a person would judge quality, the mean was 87.83. **These were measured on the developer's Mac (mostly M3 / 16 GB) and vary with hardware and conditions.** It is weak on real meetings with several people overlapping; it is built for face-to-face turn-taking. See "Measured results".
+As a rough guide: translation quality (chrF) over 12 directions among the four languages was 39.03 / 39.34 on This Mac (two runs). The share of glossary terms that appeared in translations was 93.6% on This Mac. On COMET, a metric closer to how a person would judge quality, the mean was 87.83. **These were measured on the developer's Mac (mostly M3 / 16 GB) and vary with hardware and conditions.** It is weak on real meetings with several people overlapping; it is built for face-to-face turn-taking. See "Measured results".
 
 **How fast is it?**
 As a rough guide, Japanese to English: the translation was final a median of about 0.85 s after the end of speech, and the voice started at about 1.56 s (measured on the developer's Mac).
 
 **Does it work on Windows or iPhone?**
 No. It is for Apple silicon Macs only (not Windows, Linux or Intel Macs).
-
-**What is "Remote GPU"?**
-An optional, advanced feature that hands only the translation to another computer you prepare (a server with a GPU). A larger model can be used, which helps with technical terms and long sentences. If you do not set it up it is not used and nothing is sent.
 
 **Can I use it in online meetings (Zoom etc.)?**
 Yes. Choose "Mic + this Mac's sound" to translate the other side too (macOS 14.2+). Because the mic pauses while the app speaks, "captions only" is recommended for online meetings.
@@ -176,9 +174,7 @@ Only on this Mac (the `logs/` folder when run from source). They are not sent an
 | Quantization (QAT / Q4_0) | A way to shrink an AI model so it runs fast in less memory. |
 | chrF, COMET | Scores for translation quality. chrF measures character overlap with a reference; COMET uses an AI to judge meaning. Higher is better. |
 | WER | Word error rate: the share of recognized words that were wrong. Lower is better. |
-| Remote GPU | A separate server you prepare to take over translation. |
 | OpenAI-compatible server | A standard interface, offered by tools such as LM Studio, for calling a translation model. It runs locally and is unrelated to the cloud OpenAI service. |
-| SSH | An encrypted connection to another computer, used to reach the Remote GPU. |
 
 ---
 
@@ -217,7 +213,6 @@ bash scripts/get_models.sh   # speech / VAD / TTS models from their official sou
 ```
 
 - Optional Japanese voice: [VOICEVOX ENGINE](https://voicevox.hiroshiba.jp/) unpacked in `~/voicevox` (override with `VOICEVOX_HOME`); otherwise macOS `say` is used.
-- **Remote GPU (optional)**: run an OpenAI-compatible LLM server on a machine you control, make it reachable over key-based SSH, then `TSUYAKU_SSH=user@host ./run.sh`. `scripts/remote_tunnel.sh` sets up the SSH port forward; pick "Remote GPU" or "Auto" on the start screen. Optionally `server/remote_stt_server.py` (faster-whisper) can also run speech recognition remotely; in that case the audio being translated is sent to that server over SSH.
 - Build a DMG: `bash scripts/build_dist.sh` (models are downloaded on first launch from official sources and verified by SHA256).
 
 ### Usage (details)
@@ -227,7 +222,7 @@ Pick a language pair (optionally topic / names / terms, a term dictionary, a mee
 ### How it works
 
 ```
-mic / system audio -> auto gain -> Silero VAD -> ear (SenseVoice / Whisper / optional remote faster-whisper)
+mic / system audio -> auto gain -> Silero VAD -> ear (SenseVoice / Whisper)
    -> term fixing (glossary) -> translation LLM (predicted -> final) -> captions + TTS (Kokoro / VOICEVOX / macOS say)
    \-> local log -> meeting notes / Q&A / export
 ```
@@ -236,24 +231,23 @@ mic / system audio -> auto gain -> Silero VAD -> ear (SenseVoice / Whisper / opt
 
 Measured during development, mostly on an M3 / 16 GB Mac. See [eval/README.md](eval/README.md) for methods. Treat as rough guides.
 
-| | This Mac (Gemma 3 4B) | Remote GPU (Qwen-family model) |
-|---|---|---|
-| chrF, FLEURS 30 sentences x 12 directions | 39.03 / 39.34 (two runs) | 45.03 / 45.06 (two runs) |
-| Terms present in translation (74 items x 12 directions = 888) | 93.6% | 98.3% |
+| | This Mac (Gemma 3 4B) |
+|---|---|
+| chrF, FLEURS 30 sentences x 12 directions | 39.03 / 39.34 (two runs) |
+| Terms present in translation (74 items x 12 directions = 888) | 93.6% |
 
 COMET (wmt22-comet-da) of the bundled Gemma 3 4B QAT Q4_0 with the app's prompt, over 1,106 translations (4 sets): mean 87.83 (87.43 before the length-retry and prompt-example changes).
 
-Latency on This Mac, Japanese to English, fixed speed, 18 made-up sentence pairs played in real time (median / p90 from the end of speech, LM Studio, build of 11/08): translation final 0.85 / 1.69 s, voice onset 1.56 / 2.55 s. In fast back-and-forth speech the remote setup skipped 4 to 7 of 18 spoken translations (captions still appeared).
+Latency on This Mac, Japanese to English, fixed speed, 18 made-up sentence pairs played in real time (median / p90 from the end of speech, LM Studio, build of 11/08): translation final 0.85 / 1.69 s, voice onset 1.56 / 2.55 s.
 
-Real English meetings (AMI corpus, 8 clips x 3 min, remote setup, real time): final-caption delay median 4.93 s / p90 10.24 s, WER 38.5%; 57.7% of reference words appeared in final captions. Overlapping speech is still weak.
 
 ### Privacy
 
-In "This Mac" mode audio, text and translations stay on the Mac; the network is used only to download models from their official sources. No cloud API is used. Only if you choose "Remote GPU" do translated text (and audio, if you use the remote ear) go to the server you specify over SSH. Logs, settings, glossary, recordings and voice features are stored locally and excluded from Git.
+In "This Mac" mode audio, text and translations stay on the Mac; the network is used only to download models from their official sources. No cloud API is used. Logs, settings, glossary, recordings and voice features are stored locally and excluded from Git.
 
 ### Limitations
 
-Designed for face-to-face turn-taking; overlapping speech is weak. Quality depends on the chosen LLM (4B-class model is weaker than a larger remote model on terms and long sentences). Apple silicon macOS only. A prebuilt app (DMG) is on the Releases page; running from source needs Python and a separate LLM server. Korean speech output may fall back to macOS voices.
+Designed for face-to-face turn-taking; overlapping speech is weak. Quality depends on the chosen LLM (a 4B-class model can be weaker than a larger model on terms and long sentences). Apple silicon macOS only. A prebuilt app (DMG) is on the Releases page; running from source needs Python and a separate LLM server. Korean speech output may fall back to macOS voices.
 
 ### Development
 
